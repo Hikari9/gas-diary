@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the test versions, starts an emulator and runs test/phone.py. For GitHub's Ubuntu runners.
+# Builds the test versions, starts an emulator and runs test/phone.py. Needs an Ubuntu machine with the Android SDK, its licence accepted, and hardware virtualization.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 API="${1:-35}"; export PHONE_DIR="${PHONE_DIR:-$PWD/build-phone}"; rm -rf "$PHONE_DIR"; mkdir -p "$PHONE_DIR/keys"
@@ -14,7 +14,7 @@ printf 'x' | dd of="$PHONE_DIR/tampered/GasDiary.apk" bs=1 seek=5000 conv=notrun
 [ "${BUILD_ONLY:-}" ] && exit 0
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
 IMG="system-images;android-$API;google_apis;x86_64"
-sdkmanager --install emulator platform-tools "$IMG" < /dev/null > /dev/null # GitHub's image already has the SDK licence on file
+sdkmanager --install emulator platform-tools "$IMG" < /dev/null > /dev/null
 echo no | avdmanager create avd -f -n t -k "$IMG" -d pixel_6 > /dev/null
 emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 3072 > "$PHONE_DIR/emulator.log" 2>&1 &
 adb wait-for-device; timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 3; done'
