@@ -1,0 +1,33 @@
+name: Release
+# Publish a release tagged like v1.3 and this builds, signs and attaches the app. Phones pick it up from there.
+on:
+  release: { types: [published] }
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.event.release.tag_name }}" }
+      - run: bash .github/setup.sh
+      - run: npm test
+      - name: Build and sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          TAG: ${{ github.event.release.tag_name }}
+          NOTES: ${{ github.event.release.body }}
+        run: |
+          umask 077
+          printf %s "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/key.jks"; printf %s "$KEYSTORE_PASSWORD" > "$RUNNER_TEMP/pass"
+          export GASDIARY_KEYSTORE="$RUNNER_TEMP/key.jks" GASDIARY_KEYPASS="$RUNNER_TEMP/pass"
+          python3 android/build.py --version "$TAG" --notes "$NOTES"
+          rm -f "$RUNNER_TEMP/key.jks" "$RUNNER_TEMP/pass"
+          # a phone only accepts updates signed with this certificate
+          apksigner verify --print-certs build/GasDiary.apk | grep -q 98cbe4dd4899a29a1dc4d349a83da85ff01995136fc767415d9619df36603b55
+      - name: Attach
+        env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ github.event.release.tag_name }}" }
+        run: |
+          gh release upload "$TAG" build/GasDiary.apk --clobber
+          gh release upload "$TAG" build/update.json --clobber

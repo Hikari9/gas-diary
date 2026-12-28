@@ -1,0 +1,13 @@
+node_modules/
+build/
+*.apk
+*.idsig
+update.json
+# never commit these: the signing key, and any diary data
+*.jks
+*.keystore
+key/
+seed.json
+*.csv
+__pycache__/
+build-phone/

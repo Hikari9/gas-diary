@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gas diary</title>
+<meta name="claude:search" content="A phone-first fuel log and mileage tracker. Log a fill-up on a screen that looks like a petrol pump (amount, price per litre, trip km, dashboard km/L), or paste a shorthand line. Shows monthly spend, cost per km, km/L and pump prices as charts, plain insights with their basis, an editable history with CSV import and export, and a list of unclear entries to settle. Blue field, LCD readouts, red save button.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400..800&family=Sofia+Sans+Condensed:wght@600..800&display=swap">
+<style>
+@font-face{font-family:Pump;src:url(https://cdn.jsdelivr.net/npm/dseg@0.46.0/fonts/DSEG7-Classic/DSEG7Classic-Bold.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#0e1220);--ink:light-dark(#14182a,#eef0f8);--soft:light-dark(#565d75,#a3aac2);--line:light-dark(#d9deea,#2b3350);
+--blue:light-dark(#1f45c4,#18308c);--blue2:light-dark(#17359c,#122468);--onblue:#fff;--pale:light-dark(#eaeffc,#182040);
+--red:light-dark(#d5301e,#d63a28);--link:light-dark(#1f45c4,#9db6ff);--lcd:light-dark(#d3dcc6,#b9c5aa);--lcdink:#161d10;
+--s1:light-dark(#1f4fd8,#6f95ff);--s2:light-dark(#e0402f,#f0705c);--warn:light-dark(#fff1c9,#3a2f10);--warnink:light-dark(#4a3500,#ffe3a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Sofia Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3,p{margin:0}h1,h2,.big{font-family:"Sofia Sans Condensed","Sofia Sans",system-ui,sans-serif;line-height:1.05;font-weight:800}
+h1{font-size:34px}h2{font-size:32px;text-wrap:balance}h3{font-size:18px;line-height:1.25;font-weight:750}
+button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid light-dark(#f2a600,#ffc94d);outline-offset:2px}
+.wrap{max-width:1080px;margin:auto;padding-inline:16px}
+.top{background:var(--blue);color:var(--onblue)}
+.top .wrap{display:flex;align-items:center;gap:12px;padding-block:14px 10px}
+.top h1{flex:1}
+.top claude-share{--claude-color:#fff;--claude-background:transparent}
+[role=tabpanel][hidden]{display:none}
+nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav button{border:0;background:none;min-height:60px;color:var(--soft);font-weight:650;font-size:14px;display:grid;justify-items:center;align-content:center;gap:2px;position:relative}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-selected=true]{color:var(--link);box-shadow:inset 0 3px var(--link)}
+nav b{position:absolute;top:6px;left:calc(50% + 8px);background:var(--red);color:#fff;border-radius:10px;font-size:13px;line-height:20px;min-width:20px;padding-inline:5px}
+/* log */
+#p-log{background:linear-gradient(var(--blue) 300px,var(--bg) 300px)}
+.last{color:#fff;padding-bottom:12px;font-size:16px}
+.logcols{display:grid;gap:20px}
+.pump{background:var(--blue2);border-radius:18px;padding:12px;color:#fff;display:grid;gap:10px;box-shadow:inset 0 0 0 1px #ffffff2e}
+.lcd{background:var(--lcd);color:var(--lcdink);border-radius:8px;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;padding:0 12px;box-shadow:inset 0 2px 5px #0005;cursor:text;min-height:58px}
+.lcd span{font-weight:700;font-size:15px;line-height:1.15}
+.lcd input{border:0;background:none;width:100%;text-align:right;color:inherit;font:30px/1 Pump,"Sofia Sans Condensed",monospace;padding:12px 0;outline:0;letter-spacing:.01em}
+.lcd input::placeholder{color:#161d1038}
+.lcd:focus-within{outline:3px solid #ffc94d;outline-offset:1px}
+.lcd.on input::placeholder{color:#161d10b8}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.two .lcd{grid-template-columns:minmax(0,1fr);gap:0;padding:8px 12px 2px}.two .lcd input{font-size:26px;padding:6px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:22px;min-height:44px;padding:0 15px;font-weight:650;color:var(--ink)}
+.pump .chip{background:#ffffff1f;border-color:#ffffff4d;color:#fff}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.more{display:grid;gap:18px}
+.field{display:grid;gap:8px}.field>span,.field>label{font-weight:700}
+.txt{border:1px solid light-dark(#8a92ab,#5a648a);border-radius:10px;background:var(--bg);min-height:46px;padding:8px 12px;width:100%;font-size:16px}
+.dt{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px}
+.save{background:var(--red);color:#fff;border:0;border-radius:12px;min-height:56px;font-size:20px;font-weight:750;width:100%}
+.warns{display:grid;gap:8px}.warns:empty{display:none}
+.warn{background:var(--warn);color:var(--warnink);border-radius:10px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.warn p{flex:1 1 200px}
+.btn{border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:700;background:var(--pale);color:var(--link)}
+.btn.main{background:var(--link);color:var(--bg)}.btn.bad{background:none;color:light-dark(#b3200f,#ff9b8c)}
+.link{border:0;background:none;color:var(--link);font-weight:700;min-height:44px;padding:0;text-decoration:underline;text-underline-offset:3px;text-align:left}
+.sub{color:var(--soft);font-size:15px}
+.savebar{position:sticky;bottom:60px;z-index:3;padding:10px 0;margin-top:14px;background:linear-gradient(transparent,var(--bg) 26%)}
+.save:disabled{opacity:1;background:light-dark(#dfe3ee,#2b3350);color:var(--soft)}
+.paste{margin-top:14px;max-width:560px}
+.upd{margin-bottom:14px}
+/* stats */
+.sec{padding-block:26px}
+.hero{background:var(--pale)}
+.hero h2{margin-bottom:4px}
+.seg{margin-bottom:18px}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:2px solid var(--ink)}
+.figs div{padding:12px 8px 12px 0;border-bottom:1px solid var(--line)}
+.figs .big{font-size:30px;display:block}.figs small{font-size:14px;color:var(--soft);display:block}
+.grid{display:grid;gap:34px;margin-top:30px}
+.chart{display:block;width:100%;height:210px;margin-top:10px;touch-action:pan-y;overflow:visible}
+.chart text{font:13px "Sofia Sans",system-ui,sans-serif;fill:var(--soft)}.chart .v{fill:var(--ink);font-weight:700}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--soft);margin-top:6px}.key i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.ins{display:grid;gap:0}.ins article{padding:18px 0;border-top:1px solid var(--line);display:grid;gap:6px;align-content:start}.ins article:first-child{border-top:2px solid var(--ink)}
+.bars{display:grid;gap:12px;margin-top:12px}.bars div{display:grid;gap:4px}.bars p{display:flex;justify-content:space-between;gap:10px}.bars i{display:block;height:12px;border-radius:0 4px 4px 0;background:var(--s1)}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:7px 10px;font-size:14px;line-height:1.35;max-width:230px;white-space:pre-line}
+/* history */
+.tools{display:grid;gap:10px;margin-bottom:10px}
+.mon{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:22px 0 8px;border-bottom:2px solid var(--ink)}
+.row{width:100%;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:2px 10px;padding:12px 0;align-items:baseline}
+.row b{font-weight:750}.row .r{text-align:right;font-variant-numeric:tabular-nums}.row .s{grid-column:2/4;color:var(--soft);font-size:15px}
+.tag{background:var(--warn);color:var(--warnink);border-radius:6px;padding:1px 7px;font-size:13px;font-weight:700}
+/* check */
+.ask{border-top:1px solid var(--line);padding:18px 0;display:grid;gap:8px}.ask:first-of-type{border-top:2px solid var(--ink)}
+.raw{background:var(--pale);border-radius:8px;padding:8px 10px;font-size:15px;white-space:pre-line;overflow-wrap:anywhere}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(560px,100%);max-width:none;max-height:94dvh;margin:auto auto 0;border-radius:18px 18px 0 0;overflow:auto}
+dialog::backdrop{background:#0009}
+.sheet{padding:16px;display:grid;gap:16px}.sheet header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.acts .save{flex:1 1 180px;width:auto}
+#toast{position:fixed;inset:12px 12px auto;box-shadow:0 4px 18px #0005;margin:auto;width:fit-content;max-width:min(520px,calc(100% - 24px));background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;z-index:30;display:flex;gap:14px;align-items:center}
+#toast button{border:0;background:none;color:inherit;font-weight:800;text-decoration:underline;min-height:32px}
+[hidden]{display:none!important}
+@media(max-height:460px) and (max-width:759px){nav{display:none}.savebar{bottom:0}}
+@media(min-width:760px){
+body{padding-bottom:0}nav{position:static;border:0;background:var(--blue);max-width:none;padding-inline:max(16px,calc((100% - 1048px)/2));grid-template-columns:repeat(4,auto);justify-content:start;gap:24px}
+nav button{min-height:46px;color:#ffffffd0;display:flex;align-items:center;gap:8px;font-size:16px}nav button[aria-selected=true]{color:#fff;box-shadow:inset 0 -3px #fff}nav b{position:static}
+#p-log{background:linear-gradient(var(--blue) 104px,var(--bg) 104px)}
+.logcols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:start}.logcols .more{padding-top:72px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:40px}.figs{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px}
+.ins{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}.ins article:nth-child(2){border-top:2px solid var(--ink)}
+.savebar{bottom:0;width:calc(50% - 18px)}dialog{margin:auto;border-radius:18px}}
+@media(prefers-reduced-motion:no-preference){.save:active,.chip:active{transform:scale(.98)}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><h1>Gas diary</h1><claude-share></claude-share></div></header>
+<nav role="tablist" aria-label="Sections">
+<button role="tab" id="t-log" aria-controls="p-log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M7 7h4M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg>Log</button>
+<button role="tab" id="t-stats" aria-controls="p-stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/></svg>Stats</button>
+<button role="tab" id="t-history" aria-controls="p-history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>History</button>
+<button role="tab" id="t-check" aria-controls="p-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>Check<b id="badge" hidden></b></button>
+</nav>
+<main>
+<section role="tabpanel" id="p-log" aria-labelledby="t-log"><div class="wrap" style="padding-bottom:26px"><p class="last" id="last">Opening your diary…</p><div id="logform"></div></div></section>
+<section role="tabpanel" id="p-stats" aria-labelledby="t-stats" hidden>
+<div class="hero"><div class="wrap sec"><h2 id="mhead"></h2><p class="sub" id="msub"></p><svg class="chart" id="c-month" role="img"></svg></div></div>
+<div class="wrap sec">
+<div class="chips seg" id="range" role="group" aria-label="Period"></div>
+<div class="figs" id="figs"></div><p class="sub" id="fignote" style="margin-top:8px"></p>
+<div class="grid">
+<div><h3>Km per litre, tank by tank</h3><div class="key"><span><i style="background:var(--s1)"></i>Dashboard reading</span><span><i style="background:var(--s2)"></i>Pump maths, full tanks</span></div><svg class="chart" id="c-eff" role="img"></svg></div>
+<div><h3>Price per litre you paid</h3><div class="key"><span><i style="background:var(--s1)"></i>XCS or not noted</span><span><i style="background:var(--s2)"></i>Blaze</span></div><svg class="chart" id="c-price" role="img"></svg></div>
+</div></div>
+<div class="wrap sec"><h2 style="margin-bottom:14px">What your diary shows</h2><div class="ins" id="ins"></div></div>
+<div class="wrap sec"><h3>Where you fill up</h3><div class="bars" id="stations"></div></div>
+</section>
+<section role="tabpanel" id="p-history" aria-labelledby="t-history" hidden><div class="wrap sec">
+<div class="tools"><input class="txt" id="q" type="search" placeholder="Search station, fuel, date or note" aria-label="Search the diary"><div class="chips"><button class="btn" id="imp">Import CSV</button><button class="btn" id="csv" hidden>Export CSV</button><button class="btn" id="copy">Copy as CSV</button><input type="file" id="file" aria-label="CSV file" hidden></div></div>
+<div id="list"></div></div></section>
+<section role="tabpanel" id="p-check" aria-labelledby="t-check" hidden><div class="wrap sec"><h2 id="chead"></h2><p class="sub" id="csub" style="margin-top:6px"></p><div id="asks" style="margin-top:18px"></div></div></section>
+</main>
+<dialog id="dlg" aria-labelledby="dlgt"></dialog>
+<div id="tip" hidden></div>
+<div id="toast" role="status" hidden></div>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
