@@ -359,13 +359,14 @@ if (window.Native?.updateInfo) {
   /* Android only: what the updater is doing, redrawn whenever it says something changed */
   $('last').insertAdjacentHTML('afterend', '<div class="warn upd" id="upd" hidden><p id="updt"></p><button type="button" class="btn" id="updb"></button></div>');
   $('logform').insertAdjacentHTML('beforeend', '<div class="field paste"><span id="ver"></span><p class="sub" id="verm"></p><div class="chips"><button type="button" class="btn" id="vchk">Check for updates</button><button type="button" class="btn" id="vauto"></button></div></div>');
+  document.querySelector('.top h1').insertAdjacentHTML('beforeend', ' <small id="topv" style="font-size:17px;font-weight:600;opacity:.8"></small>');
   let asked = false;
   window.gasUpdate = () => {
     const u = JSON.parse(window.Native.updateInfo()), busy = ['checking', 'downloading', 'installing'].includes(u.state);
     $('upd').hidden = !(u.ready || (u.auto && !u.allowed));
     $('updt').textContent = u.ready ? `Version ${u.ready} is ready.${u.notes ? ' ' + u.notes : ''}` : 'Let Gas diary install its own updates. Android asks you to switch this on once.';
     $('updb').textContent = !u.allowed ? 'Open the setting' : u.state === 'installing' ? 'Updating' : 'Update now'; $('updb').disabled = u.state === 'installing';
-    $('ver').textContent = `Gas diary ${u.version}`;
+    $('ver').textContent = `Gas diary ${u.version}`; $('topv').textContent = u.version;
     $('verm').textContent = { checking: 'Checking for updates.', downloading: 'Downloading the update.', installing: 'Updating. The app closes for a moment, then open it again.', current: 'You have the latest version.', none: 'No release to compare with yet.', offline: 'Couldn’t check, no connection.', failed: 'The update didn’t work. Your diary is untouched.' }[u.state] || (u.ready ? `Version ${u.ready} is ready to install.` : '');
     $('vchk').disabled = busy; $('vauto').textContent = u.auto ? 'Updates by itself: on' : 'Updates by itself: off'; $('vauto').setAttribute('aria-pressed', u.auto);
     const was = store.get('gas.version'); if (was !== u.version) { store.set('gas.version', u.version); if (was && !asked) toast(`Updated to ${u.version}. Your entries are all here.`); asked = true; }
